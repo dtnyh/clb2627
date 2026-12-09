@@ -45,16 +45,18 @@
   function openEditor(scroll=true) {
     form.reset(); success.hidden=true; editor.hidden=false; showStep(0,scroll);
   }
-  $('member-another').addEventListener('click',()=>{openEditor();$('member-name').focus({preventScroll:true});});
   $('member-next').addEventListener('click',()=>{if(validatePanel(step))showStep(step+1);});
   $('member-back').addEventListener('click',()=>{if(step>0)showStep(step-1);else if(!Object.values(readForm()).some(Boolean) || confirm('Quay lại câu lạc bộ? Thông tin chưa lưu sẽ bị mất.'))location.href=clubURL('club.html',club);});
-  form.addEventListener('submit',e=>{
-    e.preventDefault(); if(step!==3){if(validatePanel(step))showStep(step+1);return;}
+  let sending=false, finished=false;
+  form.addEventListener('submit',async e=>{
+    e.preventDefault(); if(sending||finished)return; if(step!==3){if(validatePanel(step))showStep(step+1);return;}
     for(let i=0;i<3;i++)if(!validatePanel(i))return;
     const data=readForm(); data.generation=String(Number(data.generation));
     if(!roles.includes(data.role) || !statuses.includes(data.status)){showStep(2);return;}
-    try { sendToSheet('member',club.id,data); }
+    sending=true;const controls=[...form.querySelectorAll('button,input,select,textarea')].filter(el=>!el.disabled);controls.forEach(el=>el.disabled=true);$('member-save').textContent='Đang gửi…';$('member-error').textContent='';
+    try { await sendToSheet('member',club.id,data); finished=true; form.reset();$('member-review').replaceChildren();editor.hidden=true;success.hidden=false;success.scrollIntoView({block:'start'});success.focus({preventScroll:true}); }
     catch(err) { $('member-error').textContent=err.message||'Không thể gửi hồ sơ.'; }
+    finally {sending=false;controls.forEach(el=>el.disabled=false);$('member-save').textContent='Gửi thông tin';}
 
   });
   openEditor(false);
